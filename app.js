@@ -53,12 +53,12 @@ const server = http.createServer((req, res) => {
 
   // GET students
   if (req.method === "GET" && path === "/students") {
-
+    return;
     res.writeHead(200, { "Content-Type": "application/json" });
     res.end(JSON.stringify(students));
 
     logRequest(req, 200);
-    return;
+    
   }
 
   // POST student
@@ -243,3 +243,6 @@ server.listen(config.PORT, config.HOSTNAME, () => {
 
 });
 
+new Promise ((resolve, reject) => {
+  reject (new Error("помилка"));
+})
