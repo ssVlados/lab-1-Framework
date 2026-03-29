@@ -1,18 +1,27 @@
 import * as userRepository from '../repositories/user.repository.js';
-import { count } from '../state/request-counter.js';
-import { initPermissions } from '../services/user.service.js';
+import { increment } from '../state/request-counter.js';
 
-initPermissions();
+// було:
+// import { count } from '../state/request-counter.js';
+// import { initPermissions } from '../services/user.service.js';
+// initPermissions();
 
 export const getUsers = async (request, reply) => {
-  count++;
+  // було:
+  // count++;
 
+  // стало:
+  increment();
   const users = await userRepository.findAll();
   return { users };
 };
 
-const getUserById = async (request, reply) => {
-  count++;
+export const getUserById = async (request, reply) => {
+  // було:
+  // count++;
+
+  // стало:
+  increment();
   const { id } = request.params;
   const user = await userRepository.findById(id);
   if (!user) {
@@ -21,6 +30,12 @@ const getUserById = async (request, reply) => {
   return { user };
 };
 
+// було:
+// export default {
+//   getUserById
+// };
+
 export default {
+  getUsers,
   getUserById
 };
