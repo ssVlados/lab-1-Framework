@@ -1,7 +1,13 @@
-const userController = require('../controllers/user.controller');
+// було:
+// const userController = require('../controllers/user.controller');
+
 const userRepository = require('../repositories/user.repository');
 
-const formatter = require('../utils/formatter.mjs');
+// було:
+// const formatter = require('../utils/formatter.mjs');
+
+// стало:
+const formatter = require('../utils/formatter');
 
 const rolesMap = require('../data/roles.json');
 
@@ -15,8 +21,13 @@ const getPublicUsers = async () => {
   }));
 };
 
+// стало — видаляємо імпорт userController і міняємо функцію:
 const getUserFormatted = async (id, reply) => {
-  return userController.getUserById({ params: { id } }, reply);
+  // було:
+  // return userController.getUserById({ params: { id } }, reply);
+  
+  // стало:
+  return userRepository.findById(id);
 };
 
 module.exports = {
