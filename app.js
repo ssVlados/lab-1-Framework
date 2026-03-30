@@ -1,14 +1,14 @@
-const http = require('http');
-const url = require('url');
-const config = require('./config');
+import http from 'http';
+import url from 'url';
+import config from './config.js';
 
-// було:
-// const { logRequest } = require('./utils/logger');
-// const { studentRoutes } = require('./routes/student.routes');
+// було (CJS):
+// const { logRequest } = require('#utils/logger');
+// const { studentRoutes } = require('#routes/student.routes');
 
-// стало:
-const { logRequest } = require('#utils/logger');
-const { studentRoutes } = require('#routes/student.routes');
+// стало (ESM):
+import { logRequest } from '#utils/logger';
+import { studentRoutes } from '#routes/student.routes';
 
 const server = http.createServer((req, res) => {
   const parsedUrl = url.parse(req.url, true);

@@ -1,8 +1,9 @@
 {
-  "name": "lab-3-common",
+  "name": "lab-3-esm",
   "version": "1.0.0",
   "description": "Lab 3 - Node.js module systems",
   "main": "app.js",
+  "type": "module",
   "engines": {
     "node": ">=20.0.0",
     "npm": ">=10.0.0"
@@ -34,7 +35,7 @@
   "devDependencies": {
     "@eslint/js": "^9.0.0",
     "eslint": "^9.0.0",
-    "globals": "^17.4.0",
+    "globals": "^15.0.0",
     "prettier": "^3.0.0"
   },
   "dependencies": {

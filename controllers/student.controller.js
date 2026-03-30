@@ -1,17 +1,14 @@
-// було:
-// const studentService = require('../services/student.service');
-// const { validateBody, validateParams, validateQuery } = require('../schemas/student.schema');
+// було (CJS):
+// const studentService = require('#services/student.service');
+// const { validateBody, validateParams, validateQuery } = require('#schemas/student.schema');
+// module.exports = { getAll, getById, create, update, patch };
 
-// стало:
-const studentService = require('#services/student.service');
-const {
-  validateBody,
-  validateParams,
-  validateQuery,
-} = require('#schemas/student.schema');
+// стало (ESM):
+import * as studentService from '#services/student.service';
+import { validateBody, validateParams, validateQuery } from '#schemas/student.schema';
 
 const getAll = (req, res) => {
-  const valid = validateQuery(req.query);
+  const valid = validateQuery({ ...req.query });
   if (!valid) {
     res.writeHead(400, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ error: 'Invalid query parameters' }));
@@ -73,4 +70,4 @@ const patch = (req, res, id, body) => {
   res.end(JSON.stringify(student));
 };
 
-module.exports = { getAll, getById, create, update, patch };
+export { getAll, getById, create, update, patch };

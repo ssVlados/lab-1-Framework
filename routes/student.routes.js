@@ -1,8 +1,9 @@
-// було:
-// const studentController = require('../controllers/student.controller');
+// було (CJS):
+// const studentController = require('#controllers/student.controller');
+// module.exports = { studentRoutes };
 
-// стало:
-const studentController = require('#controllers/student.controller');
+// стало (ESM):
+import * as studentController from '#controllers/student.controller';
 
 const studentRoutes = (req, res, path) => {
   if (req.method === 'GET' && path === '/students') {
@@ -62,4 +63,4 @@ const studentRoutes = (req, res, path) => {
   return false;
 };
 
-module.exports = { studentRoutes };
+export { studentRoutes };

@@ -1,7 +1,7 @@
-const fs = require('fs');
-const Ajv = require('ajv');
+import { readFileSync } from 'fs';
+import Ajv from 'ajv';
 
-const env = fs.readFileSync('.env', 'utf8').split('\n');
+const env = readFileSync('.env', 'utf8').split('\n');
 
 env.forEach((line) => {
   const [key, value] = line.split('=');
@@ -10,12 +10,6 @@ env.forEach((line) => {
   }
 });
 
-// було:
-// if (!process.env.HOSTNAME || !process.env.PORT) {
-//   throw new Error("Missing environment variables");
-// }
-
-// стало — валідація через AJV:
 const ajv = new Ajv();
 
 const envSchema = {
@@ -32,14 +26,15 @@ const envSchema = {
 const validate = ajv.compile(envSchema);
 
 if (!validate(process.env)) {
-  console.error(
-    'Invalid environment variables:',
-    ajv.errorsText(validate.errors),
-  );
+  console.error('Invalid environment variables:', ajv.errorsText(validate.errors));
   process.exit(1);
 }
 
-module.exports = {
+// було (CJS):
+// module.exports = { HOSTNAME, PORT, NODE_ENV };
+
+// стало (ESM):
+export default {
   HOSTNAME: process.env.HOSTNAME,
   PORT: process.env.PORT,
   NODE_ENV: process.env.NODE_ENV || 'development',

@@ -1,8 +1,12 @@
-const Ajv = require('ajv');
+// було (CJS):
+// const Ajv = require('ajv');
+// module.exports = { validateBody, validateParams, validateQuery };
+
+// стало (ESM):
+import Ajv from 'ajv';
 
 const ajv = new Ajv();
 
-// Схема для body (POST/PUT студент)
 const studentBodySchema = {
   type: 'object',
   properties: {
@@ -17,7 +21,6 @@ const studentBodySchema = {
   additionalProperties: false,
 };
 
-// Схема для params (GET /students/:id)
 const studentParamsSchema = {
   type: 'object',
   properties: {
@@ -26,18 +29,17 @@ const studentParamsSchema = {
   required: ['id'],
 };
 
-// Схема для query (?course=2&limit=10)
 const studentQuerySchema = {
   type: 'object',
   properties: {
     course: { type: 'string' },
     limit: { type: 'string' },
   },
-  additionalProperties: false,
+  additionalProperties: true,
 };
 
 const validateBody = ajv.compile(studentBodySchema);
 const validateParams = ajv.compile(studentParamsSchema);
 const validateQuery = ajv.compile(studentQuerySchema);
 
-module.exports = { validateBody, validateParams, validateQuery };
+export { validateBody, validateParams, validateQuery };

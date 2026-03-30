@@ -1,4 +1,8 @@
-const config = require('../config');
+// було:
+// import config from '#config';
+
+// стало:
+import config from '../config.js';
 
 const logRequest = (req, statusCode) => {
   const level = statusCode >= 400 ? 'ERROR' : 'INFO';
@@ -16,4 +20,8 @@ const logRequest = (req, statusCode) => {
   }
 };
 
-module.exports = { logRequest };
+// було (CJS):
+// module.exports = { logRequest };
+
+// стало (ESM):
+export { logRequest };

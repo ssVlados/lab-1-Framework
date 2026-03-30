@@ -1,3 +1,8 @@
+// було (CJS):
+// let students = [...]
+// module.exports = { findAll, findById, create, update, patch };
+
+// стало (ESM):
 let students = [
   {
     id: 1,
@@ -31,4 +36,4 @@ const patch = (id, data) => {
   return student;
 };
 
-module.exports = { findAll, findById, create, update, patch };
+export { findAll, findById, create, update, patch };
