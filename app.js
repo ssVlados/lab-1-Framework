@@ -1,69 +1,62 @@
-import http from 'http';
-import url from 'url';
-import config from './config.js';
+import Fastify from 'fastify';
+import fastifyEnv from '@fastify/env';
+import helmet from '@fastify/helmet';
+import cors from '@fastify/cors';
+import sensible from '@fastify/sensible';
 
-// було (CJS):
-// const { logRequest } = require('#utils/logger');
-// const { studentRoutes } = require('#routes/student.routes');
-
-// стало (ESM):
-import { logRequest } from '#utils/logger';
 import { studentRoutes } from '#routes/student.routes';
+import { healthRoutes } from '#routes/health.routes';
+import { envSchema } from '#schemas/env.schema';
+import { errorHandler } from '#utils/errorHandler';
+import { studentSchema } from '#schemas/student.schema';
 
-const server = http.createServer((req, res) => {
-  const parsedUrl = url.parse(req.url, true);
-  const path = parsedUrl.pathname;
+// process.env використовується ЛИШЕ тут, до реєстрації @fastify/env
+// далі скрізь використовуємо fastify.config
+// eslint-disable-next-line no-restricted-syntax
+const NODE_ENV = process.env.NODE_ENV || 'development';
 
-  if (req.method === 'GET' && path === '/health') {
-    const data = {
-      pid: process.pid,
-      nodeVersion: process.version,
-      platform: process.platform,
-      uptime: process.uptime(),
-      memoryUsage: process.memoryUsage(),
-    };
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify(data));
-    logRequest(req, 200);
-    return;
-  }
-
-  const handled = studentRoutes(req, res, path);
-
-  if (!handled) {
-    res.writeHead(404, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ error: 'Route not found' }));
-    logRequest(req, 404);
-  }
-});
-
-function gracefulShutdown(signal) {
-  console.log(`Received ${signal}. Shutting down...`);
-  server.close((err) => {
-    if (err) {
-      console.error('Error during shutdown');
-      process.exit(1);
-    }
-    console.log('Server closed');
-    process.exit(0);
+export const buildApp = async () => {
+  // Замість http.createServer() - Fastify екземпляр з вбудованим pino логером
+  const fastify = Fastify({
+    logger: {
+      level: NODE_ENV === 'production' ? 'error' : 'info',
+      // pino-pretty лише для розробки - читабельний вивід
+      transport:
+        NODE_ENV !== 'production' ? { target: 'pino-pretty' } : undefined,
+    },
   });
-  setTimeout(() => {
-    console.error('Force shutdown');
-    process.exit(1);
-  }, 10000);
-}
 
-process.on('SIGINT', () => gracefulShutdown('SIGINT'));
-process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
-process.on('uncaughtException', (err) => {
-  console.error('Uncaught Exception:', err);
-  gracefulShutdown('uncaughtException');
-});
-process.on('unhandledRejection', (err) => {
-  console.error('Unhandled Rejection:', err);
-  gracefulShutdown('unhandledRejection');
-});
+  // 1. Замінює config.js - валідація змінних середовища через JSON Schema
+  await fastify.register(fastifyEnv, { schema: envSchema, dotenv: true });
 
-server.listen(config.PORT, config.HOSTNAME, () => {
-  console.log(`Server running at http://${config.HOSTNAME}:${config.PORT}`);
-});
+  // 2. Захисні HTTP заголовки для всіх маршрутів
+  await fastify.register(helmet, { global: true });
+
+  // 3. CORS заголовки - дозволяє браузерам робити запити до API
+  await fastify.register(cors, {
+    origin: NODE_ENV === 'production' ? 'https://example.com' : '*',
+    methods: ['GET', 'POST', 'PATCH', 'DELETE'],
+  });
+
+  // 4. Додає reply.notFound(), reply.badRequest() тощо
+  await fastify.register(sensible);
+
+  // 5. Реєструємо схему Student для використання через $ref у маршрутах
+  fastify.addSchema(studentSchema);
+
+  // 6. Централізована обробка помилок
+  fastify.setErrorHandler(errorHandler);
+
+  // 7. Маршрути студентів - реєструються останніми
+  await fastify.register(studentRoutes);
+
+  // 8. Маршрути health - публічний і закритий
+  await fastify.register(healthRoutes);
+
+  // Хук для логування при закритті сервера
+  fastify.addHook('onClose', async (instance) => {
+    instance.log.info('Server closed');
+  });
+
+  return fastify;
+};

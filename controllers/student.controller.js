@@ -1,73 +1,37 @@
-// було (CJS):
-// const studentService = require('#services/student.service');
-// const { validateBody, validateParams, validateQuery } = require('#schemas/student.schema');
-// module.exports = { getAll, getById, create, update, patch };
-
-// стало (ESM):
+// Замінює ручні res.writeHead/res.end на reply.send/reply.status
+// Замінює ручну перевірку 404 на reply.notFound() з @fastify/sensible
+// Валідація прибрана - тепер відбувається автоматично через JSON Schema в роутах
 import * as studentService from '#services/student.service';
-import { validateBody, validateParams, validateQuery } from '#schemas/student.schema';
+import { MESSAGES } from '#constants/messages';
 
-const getAll = (req, res) => {
-  const valid = validateQuery({ ...req.query });
-  if (!valid) {
-    res.writeHead(400, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ error: 'Invalid query parameters' }));
-    return;
-  }
+// Fastify автоматично парсить querystring через schema
+export const getAll = async (request, reply) => {
   const students = studentService.getAll();
-  res.writeHead(200, { 'Content-Type': 'application/json' });
-  res.end(JSON.stringify(students));
+  return reply.send(students);
 };
 
-const getById = (req, res, id) => {
-  const valid = validateParams({ id: String(id) });
-  if (!valid) {
-    res.writeHead(400, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ error: 'Invalid params' }));
-    return;
-  }
-  const student = studentService.getById(id);
-  if (!student) {
-    res.writeHead(404, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ error: 'Student not found' }));
-    return;
-  }
-  res.writeHead(200, { 'Content-Type': 'application/json' });
-  res.end(JSON.stringify(student));
+// request.params.id вже integer - Fastify конвертує через params schema
+export const getById = async (request, reply) => {
+  const student = studentService.getById(request.params.id);
+  // throw замість ручного res.writeHead(404) - передається до setErrorHandler
+  if (!student) throw reply.notFound(MESSAGES.STUDENT_NOT_FOUND);
+  return reply.send(student);
 };
 
-const create = (req, res, body) => {
-  const valid = validateBody(body);
-  if (!valid) {
-    res.writeHead(400, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ error: 'Invalid data' }));
-    return;
-  }
-  const student = studentService.create(body);
-  res.writeHead(201, { 'Content-Type': 'application/json' });
-  res.end(JSON.stringify(student));
+// request.body автоматично розпарсений і валідований через body schema
+export const create = async (request, reply) => {
+  const student = studentService.create(request.body);
+  return reply.status(201).send(student);
 };
 
-const update = (req, res, id, body) => {
-  const student = studentService.update(id, body);
-  if (!student) {
-    res.writeHead(404, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ error: 'Student not found' }));
-    return;
-  }
-  res.writeHead(200, { 'Content-Type': 'application/json' });
-  res.end(JSON.stringify(student));
+export const update = async (request, reply) => {
+  const student = studentService.update(request.params.id, request.body);
+  if (!student) throw reply.notFound(MESSAGES.STUDENT_NOT_FOUND);
+  return reply.send(student);
 };
 
-const patch = (req, res, id, body) => {
-  const student = studentService.patch(id, body);
-  if (!student) {
-    res.writeHead(404, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ error: 'Student not found' }));
-    return;
-  }
-  res.writeHead(200, { 'Content-Type': 'application/json' });
-  res.end(JSON.stringify(student));
+export const patch = async (request, reply) => {
+  const student = studentService.patch(request.params.id, request.body);
+  if (!student) throw reply.notFound(MESSAGES.STUDENT_NOT_FOUND);
+  return reply.send(student);
 };
-
-export { getAll, getById, create, update, patch };

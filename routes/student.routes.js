@@ -1,66 +1,132 @@
-// було (CJS):
-// const studentController = require('#controllers/student.controller');
-// module.exports = { studentRoutes };
+// Переписано з нативного http роутингу на Fastify plugin system
+// Замість ручного парсингу req.method/path - декларативні маршрути Fastify
+import {
+  getAll,
+  getById,
+  create,
+  update,
+  patch,
+} from '#controllers/student.controller';
 
-// стало (ESM):
-import * as studentController from '#controllers/student.controller';
+export async function studentRoutes(fastify) {
+  fastify.get(
+    '/students',
+    {
+      schema: {
+        // Замінює validateQuery з AJV - нативна валідація Fastify
+        querystring: {
+          type: 'object',
+          properties: {
+            course: { type: 'number' },
+            limit: { type: 'integer' },
+          },
+          additionalProperties: false,
+        },
+        response: {
+          200: {
+            type: 'array',
+            items: { $ref: 'Student#' },
+          },
+        },
+      },
+    },
+    getAll,
+  );
 
-const studentRoutes = (req, res, path) => {
-  if (req.method === 'GET' && path === '/students') {
-    studentController.getAll(req, res);
-    return true;
-  }
+  fastify.get(
+    '/students/:id',
+    {
+      schema: {
+        // Замінює validateParams з AJV
+        params: {
+          type: 'object',
+          properties: {
+            id: { type: 'integer' },
+          },
+        },
+        response: {
+          200: { $ref: 'Student#' },
+        },
+      },
+    },
+    getById,
+  );
 
-  if (req.method === 'GET' && path.startsWith('/students/')) {
-    const id = parseInt(path.split('/')[2]);
-    studentController.getById(req, res, id);
-    return true;
-  }
+  fastify.post(
+    '/students',
+    {
+      schema: {
+        // Замінює validateBody з AJV - нативна валідація тіла запиту
+        body: {
+          type: 'object',
+          properties: {
+            name: { type: 'string' },
+            grades: { type: 'array', items: { type: 'number' } },
+            course: { type: 'number' },
+          },
+          required: ['name', 'grades', 'course'],
+          additionalProperties: false,
+        },
+        response: {
+          201: { $ref: 'Student#' },
+        },
+      },
+    },
+    create,
+  );
 
-  if (req.method === 'POST' && path === '/students') {
-    let body = '';
-    req.on('data', (chunk) => {
-      body += chunk.toString();
-    });
-    req.on('end', () => {
-      try {
-        const parsed = JSON.parse(body);
-        studentController.create(req, res, parsed);
-      } catch {
-        res.writeHead(400, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ error: 'Invalid JSON' }));
-      }
-    });
-    return true;
-  }
+  fastify.put(
+    '/students/:id',
+    {
+      schema: {
+        params: {
+          type: 'object',
+          properties: {
+            id: { type: 'integer' },
+          },
+        },
+        body: {
+          type: 'object',
+          properties: {
+            name: { type: 'string' },
+            grades: { type: 'array', items: { type: 'number' } },
+            course: { type: 'number' },
+          },
+          required: ['name', 'grades', 'course'],
+          additionalProperties: false,
+        },
+        response: {
+          200: { $ref: 'Student#' },
+        },
+      },
+    },
+    update,
+  );
 
-  if (req.method === 'PUT' && path.startsWith('/students/')) {
-    const id = parseInt(path.split('/')[2]);
-    let body = '';
-    req.on('data', (chunk) => {
-      body += chunk.toString();
-    });
-    req.on('end', () => {
-      const parsed = JSON.parse(body);
-      studentController.update(req, res, id, parsed);
-    });
-    return true;
-  }
-
-  if (req.method === 'PATCH' && path.startsWith('/students/')) {
-    const id = parseInt(path.split('/')[2]);
-    let body = '';
-    req.on('data', (chunk) => {
-      body += chunk.toString();
-    });
-    req.on('end', () => {
-      const parsed = JSON.parse(body);
-      studentController.patch(req, res, id, parsed);
-    });
-    return true;
-  }
-
-  return false;
-};
-
-export { studentRoutes };
+  fastify.patch(
+    '/students/:id',
+    {
+      schema: {
+        params: {
+          type: 'object',
+          properties: {
+            id: { type: 'integer' },
+          },
+        },
+        body: {
+          type: 'object',
+          properties: {
+            name: { type: 'string' },
+            grades: { type: 'array', items: { type: 'number' } },
+            course: { type: 'number' },
+          },
+          additionalProperties: false,
+        },
+        response: {
+          200: { $ref: 'Student#' },
+        },
+      },
+    },
+    patch,
+  );
+}
