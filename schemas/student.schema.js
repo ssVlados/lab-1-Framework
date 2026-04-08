@@ -1,5 +1,4 @@
-// Замінює AJV компільовані валідатори на декларативні схеми для Fastify
-// Схема реєструється через fastify.addSchema() і використовується через $ref
+// Оновлено схему - додано поля email та image згідно варіанту 4
 export const studentSchema = {
   $id: 'Student',
   type: 'object',
@@ -8,5 +7,7 @@ export const studentSchema = {
     name: { type: 'string' },
     grades: { type: 'array', items: { type: 'number' } },
     course: { type: 'number' },
+    email: { type: 'string' },
+    image: { type: 'string', nullable: true },
   },
 };

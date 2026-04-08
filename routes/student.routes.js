@@ -1,19 +1,21 @@
-// Переписано з нативного http роутингу на Fastify plugin system
-// Замість ручного парсингу req.method/path - декларативні маршрути Fastify
+// Додано маршрут завантаження зображення POST /students/:id/image
 import {
   getAll,
   getById,
   create,
   update,
   patch,
+  remove,
 } from '#controllers/student.controller';
+import { exportCSV } from '#controllers/export.controller';
+import { importStudents } from '#controllers/import.controller';
+import { uploadImage } from '#controllers/image.controller';
 
 export async function studentRoutes(fastify) {
   fastify.get(
     '/students',
     {
       schema: {
-        // Замінює validateQuery з AJV - нативна валідація Fastify
         querystring: {
           type: 'object',
           properties: {
@@ -33,11 +35,14 @@ export async function studentRoutes(fastify) {
     getAll,
   );
 
+  // Має бути ПЕРЕД /students/:id
+  fastify.get('/students/export', exportCSV);
+  fastify.post('/students/import', importStudents);
+
   fastify.get(
     '/students/:id',
     {
       schema: {
-        // Замінює validateParams з AJV
         params: {
           type: 'object',
           properties: {
@@ -56,15 +61,15 @@ export async function studentRoutes(fastify) {
     '/students',
     {
       schema: {
-        // Замінює validateBody з AJV - нативна валідація тіла запиту
         body: {
           type: 'object',
           properties: {
             name: { type: 'string' },
             grades: { type: 'array', items: { type: 'number' } },
             course: { type: 'number' },
+            email: { type: 'string' },
           },
-          required: ['name', 'grades', 'course'],
+          required: ['name', 'grades', 'course', 'email'],
           additionalProperties: false,
         },
         response: {
@@ -91,8 +96,9 @@ export async function studentRoutes(fastify) {
             name: { type: 'string' },
             grades: { type: 'array', items: { type: 'number' } },
             course: { type: 'number' },
+            email: { type: 'string' },
           },
-          required: ['name', 'grades', 'course'],
+          required: ['name', 'grades', 'course', 'email'],
           additionalProperties: false,
         },
         response: {
@@ -119,6 +125,7 @@ export async function studentRoutes(fastify) {
             name: { type: 'string' },
             grades: { type: 'array', items: { type: 'number' } },
             course: { type: 'number' },
+            email: { type: 'string' },
           },
           additionalProperties: false,
         },
@@ -129,4 +136,25 @@ export async function studentRoutes(fastify) {
     },
     patch,
   );
+
+  fastify.delete(
+    '/students/:id',
+    {
+      schema: {
+        params: {
+          type: 'object',
+          properties: {
+            id: { type: 'integer' },
+          },
+        },
+        response: {
+          204: { type: 'null' },
+        },
+      },
+    },
+    remove,
+  );
+
+  // Завантаження зображення для студента
+  fastify.post('/students/:id/image', uploadImage);
 }

@@ -1,37 +1,43 @@
-// Замінює ручні res.writeHead/res.end на reply.send/reply.status
-// Замінює ручну перевірку 404 на reply.notFound() з @fastify/sensible
-// Валідація прибрана - тепер відбувається автоматично через JSON Schema в роутах
 import * as studentService from '#services/student.service';
 import { MESSAGES } from '#constants/messages';
+import { getImageUrl } from '#utils/imageUrl';
 
-// Fastify автоматично парсить querystring через schema
+// Формує повний URL для поля image
+const formatStudent = (request, student) => ({
+  ...student,
+  image: getImageUrl(request, student.image),
+});
+
 export const getAll = async (request, reply) => {
-  const students = studentService.getAll();
-  return reply.send(students);
+  const students = await studentService.getAll();
+  return reply.send(students.map((s) => formatStudent(request, s)));
 };
 
-// request.params.id вже integer - Fastify конвертує через params schema
 export const getById = async (request, reply) => {
-  const student = studentService.getById(request.params.id);
-  // throw замість ручного res.writeHead(404) - передається до setErrorHandler
+  const student = await studentService.getById(request.params.id);
   if (!student) throw reply.notFound(MESSAGES.STUDENT_NOT_FOUND);
-  return reply.send(student);
+  return reply.send(formatStudent(request, student));
 };
 
-// request.body автоматично розпарсений і валідований через body schema
 export const create = async (request, reply) => {
-  const student = studentService.create(request.body);
-  return reply.status(201).send(student);
+  const student = await studentService.create(request.body);
+  return reply.status(201).send(formatStudent(request, student));
 };
 
 export const update = async (request, reply) => {
-  const student = studentService.update(request.params.id, request.body);
+  const student = await studentService.update(request.params.id, request.body);
   if (!student) throw reply.notFound(MESSAGES.STUDENT_NOT_FOUND);
-  return reply.send(student);
+  return reply.send(formatStudent(request, student));
 };
 
 export const patch = async (request, reply) => {
-  const student = studentService.patch(request.params.id, request.body);
+  const student = await studentService.patch(request.params.id, request.body);
   if (!student) throw reply.notFound(MESSAGES.STUDENT_NOT_FOUND);
-  return reply.send(student);
+  return reply.send(formatStudent(request, student));
+};
+
+export const remove = async (request, reply) => {
+  const result = await studentService.remove(request.params.id);
+  if (!result) throw reply.notFound(MESSAGES.STUDENT_NOT_FOUND);
+  return reply.status(204).send();
 };

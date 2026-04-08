@@ -1,7 +1,7 @@
 {
   "name": "lab-4",
   "version": "1.0.0",
-  "description": "Lab 4 - Fastify",
+  "description": "Lab 5 - File System",
   "main": "server.js",
   "type": "module",
   "engines": {
@@ -15,7 +15,6 @@
     "#repositories/*": "./repositories/*.js",
     "#utils/*": "./utils/*.js",
     "#schemas/*": "./schemas/*.js",
-    "#validators/*": "./validators/*.js",
     "#constants/*": "./constants/*.js"
   },
   "scripts": {
@@ -26,7 +25,9 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "npm run lint && npm run format:check"
+    "check": "npm run lint && npm run format:check",
+    "seed": "node src/scripts/seed.js",
+    "migrate": "node src/migrations/migrate.js"
   },
   "keywords": [],
   "author": "",
@@ -42,7 +43,10 @@
     "@fastify/cors": "^10.0.0",
     "@fastify/env": "^5.0.0",
     "@fastify/helmet": "^13.0.0",
+    "@fastify/multipart": "^9.4.0",
     "@fastify/sensible": "^6.0.0",
+    "@fastify/static": "^9.1.0",
+    "csv": "^6.5.1",
     "fastify": "^5.0.0",
     "fastify-plugin": "^5.0.0"
   }
