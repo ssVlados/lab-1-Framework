@@ -1,4 +1,4 @@
-// Додано маршрут GET /students/:id/details - інтеграція з json-server
+// Додано маршрут GET /students/stream - потоковий NDJSON
 import {
   getAll,
   getById,
@@ -11,6 +11,7 @@ import { exportCSV } from '#controllers/export.controller';
 import { importStudents } from '#controllers/import.controller';
 import { uploadImage } from '#controllers/image.controller';
 import { getDetails } from '#controllers/details.controller';
+import { streamStudents } from '#controllers/stream.controller';
 
 export async function studentRoutes(fastify) {
   fastify.get(
@@ -39,6 +40,7 @@ export async function studentRoutes(fastify) {
   // Має бути ПЕРЕД /students/:id
   fastify.get('/students/export', exportCSV);
   fastify.post('/students/import', importStudents);
+  fastify.get('/students/stream', streamStudents);
 
   fastify.get(
     '/students/:id',
@@ -58,7 +60,6 @@ export async function studentRoutes(fastify) {
     getById,
   );
 
-  // Деталі студента з даними курсу з json-server
   fastify.get(
     '/students/:id/details',
     {
@@ -172,6 +173,5 @@ export async function studentRoutes(fastify) {
     remove,
   );
 
-  // Завантаження зображення для студента
   fastify.post('/students/:id/image', uploadImage);
 }

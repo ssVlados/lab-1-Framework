@@ -8,12 +8,14 @@ import fastifyStatic from '@fastify/static';
 import rateLimit from '@fastify/rate-limit';
 import swagger from '@fastify/swagger';
 import swaggerUi from '@fastify/swagger-ui';
+import websocket from '@fastify/websocket';
 import path from 'path';
 
 import { studentRoutes } from '#routes/student.routes';
 import { studentV2Routes } from '#routes/student.v2.routes';
 import { githubV1Routes, githubV2Routes } from '#routes/github.routes';
 import { healthRoutes } from '#routes/health.routes';
+import { wsRoutes } from '#routes/ws.routes';
 import { envSchema } from '#schemas/env.schema';
 import { errorHandler } from '#utils/errorHandler';
 import { studentSchema } from '#schemas/student.schema';
@@ -58,13 +60,13 @@ export const buildApp = async () => {
     prefix: '/uploads/',
   });
 
-  // 7. Rate limiting - глобальне обмеження 100 запитів на хвилину
+  // 7. Rate limiting
   await fastify.register(rateLimit, {
     max: 100,
     timeWindow: '1 minute',
   });
 
-  // 8. Swagger документація
+  // 8. Swagger
   await fastify.register(swagger, {
     openapi: {
       info: {
@@ -75,35 +77,41 @@ export const buildApp = async () => {
     },
   });
 
-  // 9. Swagger UI - доступний за адресою /docs
+  // 9. Swagger UI
   await fastify.register(swaggerUi, {
     routePrefix: '/docs',
   });
 
-  // 10. Схема Student
+  // 10. WebSocket підтримка
+  await fastify.register(websocket);
+
+  // 11. Схема Student
   fastify.addSchema(studentSchema);
 
-  // 11. Централізована обробка помилок
+  // 12. Централізована обробка помилок
   fastify.setErrorHandler(errorHandler);
 
-  // 12. Маршрути v1
+  // 13. Маршрути v1
   await fastify.register(studentRoutes, { prefix: '/api/v1' });
 
-  // 13. Маршрути v2 - з пагінацією
+  // 14. Маршрути v2
   await fastify.register(studentV2Routes, { prefix: '/api/v2' });
 
-  // 14. GitHub маршрути v1 і v2
+  // 15. GitHub маршрути
   await fastify.register(githubV1Routes, { prefix: '/api/v1' });
   await fastify.register(githubV2Routes, { prefix: '/api/v2' });
 
-  // 15. Health маршрути
+  // 16. Health маршрути
   await fastify.register(healthRoutes);
 
-  // 16. Бекап при запуску
+  // 17. WebSocket маршрути
+  await fastify.register(wsRoutes);
+
+  // 18. Бекап при запуску
   await createBackup();
   fastify.log.info('Backup created');
 
-  // 17. Міграція даних
+  // 19. Міграція даних
   await runMigration(fastify);
 
   fastify.addHook('onClose', async (instance) => {
