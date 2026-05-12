@@ -5,9 +5,14 @@ import cors from '@fastify/cors';
 import sensible from '@fastify/sensible';
 import multipart from '@fastify/multipart';
 import fastifyStatic from '@fastify/static';
+import rateLimit from '@fastify/rate-limit';
+import swagger from '@fastify/swagger';
+import swaggerUi from '@fastify/swagger-ui';
 import path from 'path';
 
 import { studentRoutes } from '#routes/student.routes';
+import { studentV2Routes } from '#routes/student.v2.routes';
+import { githubV1Routes, githubV2Routes } from '#routes/github.routes';
 import { healthRoutes } from '#routes/health.routes';
 import { envSchema } from '#schemas/env.schema';
 import { errorHandler } from '#utils/errorHandler';
@@ -30,46 +35,75 @@ export const buildApp = async () => {
   // 1. Валідація змінних середовища
   await fastify.register(fastifyEnv, { schema: envSchema, dotenv: true });
 
-  // 2. Захисні HTTP заголовки для всіх маршрутів
+  // 2. Захисні HTTP заголовки
   await fastify.register(helmet, { global: true });
 
-  // 3. CORS заголовки
+  // 3. CORS
   await fastify.register(cors, {
     origin: NODE_ENV === 'production' ? 'https://example.com' : '*',
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
   });
 
-  // 4. Додає reply.notFound(), reply.badRequest() тощо
+  // 4. Sensible
   await fastify.register(sensible);
 
-  // 5. Підтримка завантаження файлів через multipart/form-data
+  // 5. Multipart
   await fastify.register(multipart, {
-    limits: { fileSize: 5 * 1024 * 1024 }, // 5MB
+    limits: { fileSize: 5 * 1024 * 1024 },
   });
 
-  // 6. Роздача статичних файлів з папки uploads/
+  // 6. Статичні файли
   await fastify.register(fastifyStatic, {
     root: path.join(process.cwd(), 'uploads'),
     prefix: '/uploads/',
   });
 
-  // 7. Реєструємо схему Student для використання через $ref у маршрутах
+  // 7. Rate limiting - глобальне обмеження 100 запитів на хвилину
+  await fastify.register(rateLimit, {
+    max: 100,
+    timeWindow: '1 minute',
+  });
+
+  // 8. Swagger документація
+  await fastify.register(swagger, {
+    openapi: {
+      info: {
+        title: 'Students API',
+        description: 'API для управління студентами',
+        version: '1.0.0',
+      },
+    },
+  });
+
+  // 9. Swagger UI - доступний за адресою /docs
+  await fastify.register(swaggerUi, {
+    routePrefix: '/docs',
+  });
+
+  // 10. Схема Student
   fastify.addSchema(studentSchema);
 
-  // 8. Централізована обробка помилок
+  // 11. Централізована обробка помилок
   fastify.setErrorHandler(errorHandler);
 
-  // 9. Маршрути студентів
-  await fastify.register(studentRoutes);
+  // 12. Маршрути v1
+  await fastify.register(studentRoutes, { prefix: '/api/v1' });
 
-  // 10. Маршрути health
+  // 13. Маршрути v2 - з пагінацією
+  await fastify.register(studentV2Routes, { prefix: '/api/v2' });
+
+  // 14. GitHub маршрути v1 і v2
+  await fastify.register(githubV1Routes, { prefix: '/api/v1' });
+  await fastify.register(githubV2Routes, { prefix: '/api/v2' });
+
+  // 15. Health маршрути
   await fastify.register(healthRoutes);
 
-  // 11. Бекап при кожному запуску сервера
+  // 16. Бекап при запуску
   await createBackup();
   fastify.log.info('Backup created');
 
-  // 12. Міграція даних при запуску
+  // 17. Міграція даних
   await runMigration(fastify);
 
   fastify.addHook('onClose', async (instance) => {

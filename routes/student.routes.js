@@ -1,4 +1,4 @@
-// Додано маршрут завантаження зображення POST /students/:id/image
+// Додано маршрут GET /students/:id/details - інтеграція з json-server
 import {
   getAll,
   getById,
@@ -10,6 +10,7 @@ import {
 import { exportCSV } from '#controllers/export.controller';
 import { importStudents } from '#controllers/import.controller';
 import { uploadImage } from '#controllers/image.controller';
+import { getDetails } from '#controllers/details.controller';
 
 export async function studentRoutes(fastify) {
   fastify.get(
@@ -55,6 +56,22 @@ export async function studentRoutes(fastify) {
       },
     },
     getById,
+  );
+
+  // Деталі студента з даними курсу з json-server
+  fastify.get(
+    '/students/:id/details',
+    {
+      schema: {
+        params: {
+          type: 'object',
+          properties: {
+            id: { type: 'integer' },
+          },
+        },
+      },
+    },
+    getDetails,
   );
 
   fastify.post(
