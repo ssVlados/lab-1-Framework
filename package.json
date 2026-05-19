@@ -27,6 +27,7 @@
     "format:check": "prettier --check .",
     "check": "npm run lint && npm run format:check",
     "seed": "node src/scripts/seed.js",
+    "seed:force": "node src/scripts/seed.js --force",
     "migrate": "node src/migrations/migrate.js",
     "external": "json-server db.json --port 3001"
   },
@@ -54,6 +55,7 @@
     "@fastify/websocket": "^11.2.0",
     "csv": "^6.5.1",
     "fastify": "^5.0.0",
-    "fastify-plugin": "^5.0.0"
+    "fastify-plugin": "^5.1.0",
+    "mongoose": "^9.6.2"
   }
 }

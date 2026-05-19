@@ -1,4 +1,3 @@
-// Додано маршрут GET /students/stream - потоковий NDJSON
 import {
   getAll,
   getById,
@@ -37,7 +36,6 @@ export async function studentRoutes(fastify) {
     getAll,
   );
 
-  // Має бути ПЕРЕД /students/:id
   fastify.get('/students/export', exportCSV);
   fastify.post('/students/import', importStudents);
   fastify.get('/students/stream', streamStudents);
@@ -49,7 +47,7 @@ export async function studentRoutes(fastify) {
         params: {
           type: 'object',
           properties: {
-            id: { type: 'integer' },
+            id: { type: 'string' },
           },
         },
         response: {
@@ -67,7 +65,7 @@ export async function studentRoutes(fastify) {
         params: {
           type: 'object',
           properties: {
-            id: { type: 'integer' },
+            id: { type: 'string' },
           },
         },
       },
@@ -105,7 +103,7 @@ export async function studentRoutes(fastify) {
         params: {
           type: 'object',
           properties: {
-            id: { type: 'integer' },
+            id: { type: 'string' },
           },
         },
         body: {
@@ -134,7 +132,7 @@ export async function studentRoutes(fastify) {
         params: {
           type: 'object',
           properties: {
-            id: { type: 'integer' },
+            id: { type: 'string' },
           },
         },
         body: {
@@ -162,7 +160,7 @@ export async function studentRoutes(fastify) {
         params: {
           type: 'object',
           properties: {
-            id: { type: 'integer' },
+            id: { type: 'string' },
           },
         },
         response: {

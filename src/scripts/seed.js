@@ -1,15 +1,9 @@
-// Скрипт для переносу початкових даних з масиву у файли
-// Запускається через npm run seed
-// Початковий масив студентів видалено з репозиторію і перенесено сюди
-import fs from 'fs/promises';
-import path from 'path';
-import { writeAtomic } from '#utils/fileStorage';
-
-const DATA_DIR = path.join(process.cwd(), 'data', 'items');
+import mongoose from 'mongoose';
+import { Student } from '../../db/models/student.model.js';
+import 'dotenv/config';
 
 const students = [
   {
-    id: 1,
     name: 'Ivan',
     grades: [5, 4, 5],
     course: 2,
@@ -17,7 +11,6 @@ const students = [
     image: null,
   },
   {
-    id: 2,
     name: 'Olena',
     grades: [4, 4, 3],
     course: 1,
@@ -26,14 +19,28 @@ const students = [
   },
 ];
 
-const seed = async () => {
-  await fs.mkdir(DATA_DIR, { recursive: true });
-  for (const student of students) {
-    const filePath = path.join(DATA_DIR, `${student.id}.json`);
-    await writeAtomic(filePath, student);
-    console.log(`Created: data/items/${student.id}.json`);
+const seed = async (force = false) => {
+  // eslint-disable-next-line no-restricted-syntax
+  await mongoose.connect(process.env.MONGO_URL, {
+    // eslint-disable-next-line no-restricted-syntax
+    dbName: process.env.MONGO_DB_NAME,
+  });
+
+  const count = await Student.countDocuments();
+
+  if (!force && count > 0) {
+    console.log(
+      `DB not empty (${count} records). Skipping seed. Use seed:force to override.`,
+    );
+    await mongoose.connection.close();
+    return;
   }
-  console.log('Seed completed!');
+
+  await Student.deleteMany({});
+  await Student.insertMany(students);
+  console.log(`Seeded ${students.length} students.`);
+  await mongoose.connection.close();
 };
 
-seed();
+const force = process.argv.includes('--force');
+seed(force);
