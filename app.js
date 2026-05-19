@@ -11,7 +11,6 @@ import swaggerUi from '@fastify/swagger-ui';
 import websocket from '@fastify/websocket';
 import path from 'path';
 import { backupRoutes } from '#routes/backup.routes';
-
 import { studentRoutes } from '#routes/student.routes';
 import { studentV2Routes } from '#routes/student.v2.routes';
 import { githubV1Routes, githubV2Routes } from '#routes/github.routes';
@@ -22,6 +21,8 @@ import { errorHandler } from '#utils/errorHandler';
 import { studentSchema } from '#schemas/student.schema';
 import { createBackup } from '#utils/backup';
 import { runMigration } from './src/migrations/migrate.js';
+import mysqlPlugin from './db/mysql.js';
+import { init as initStudentService } from '#services/student.service';
 
 // eslint-disable-next-line no-restricted-syntax
 const NODE_ENV = process.env.NODE_ENV || 'development';
@@ -38,39 +39,45 @@ export const buildApp = async () => {
   // 1. Валідація змінних середовища
   await fastify.register(fastifyEnv, { schema: envSchema, dotenv: true });
 
-  // 2. Захисні HTTP заголовки
+  // 2. MySQL
+  await fastify.register(mysqlPlugin);
+
+  // 3. Ініціалізація сервісу з DI
+  initStudentService(fastify.mysql);
+
+  // 4. Захисні HTTP заголовки
   await fastify.register(helmet, {
     global: true,
-    contentSecurityPolicy: false, // вимикаємо CSP який може блокувати WS
+    contentSecurityPolicy: false,
   });
 
-  // 3. CORS
+  // 5. CORS
   await fastify.register(cors, {
     origin: NODE_ENV === 'production' ? 'https://example.com' : '*',
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
   });
 
-  // 4. Sensible
+  // 6. Sensible
   await fastify.register(sensible);
 
-  // 5. Multipart
+  // 7. Multipart
   await fastify.register(multipart, {
     limits: { fileSize: 5 * 1024 * 1024 },
   });
 
-  // 6. Статичні файли
+  // 8. Статичні файли
   await fastify.register(fastifyStatic, {
     root: path.join(process.cwd(), 'uploads'),
     prefix: '/uploads/',
   });
 
-  // 7. Rate limiting
+  // 9. Rate limiting
   await fastify.register(rateLimit, {
     max: 100,
     timeWindow: '1 minute',
   });
 
-  // 8. Swagger
+  // 10. Swagger
   await fastify.register(swagger, {
     openapi: {
       info: {
@@ -81,44 +88,44 @@ export const buildApp = async () => {
     },
   });
 
-  // 9. Swagger UI
+  // 11. Swagger UI
   await fastify.register(swaggerUi, {
     routePrefix: '/docs',
   });
 
-  // 10. WebSocket підтримка
+  // 12. WebSocket підтримка
   await fastify.register(websocket);
 
-  // 11. Схема Student
+  // 13. Схема Student
   fastify.addSchema(studentSchema);
 
-  // 12. Централізована обробка помилок
+  // 14. Централізована обробка помилок
   fastify.setErrorHandler(errorHandler);
 
-  // 13. Маршрути v1
+  // 15. Маршрути v1
   await fastify.register(studentRoutes, { prefix: '/api/v1' });
 
-  // 14. Маршрути v2
+  // 16. Маршрути v2
   await fastify.register(studentV2Routes, { prefix: '/api/v2' });
 
-  // 15. GitHub маршрути
+  // 17. GitHub маршрути
   await fastify.register(githubV1Routes, { prefix: '/api/v1' });
   await fastify.register(githubV2Routes, { prefix: '/api/v2' });
 
-  // 16. Health маршрути
+  // 18. Health маршрути
   await fastify.register(healthRoutes);
 
-  // 20. Backup маршрут
+  // 19. Backup маршрут
   await fastify.register(backupRoutes, { prefix: '/api/v1' });
 
-  // 17. WebSocket маршрути
+  // 20. WebSocket маршрути
   await fastify.register(wsRoutes);
 
-  // 18. Бекап при запуску
+  // 21. Бекап при запуску
   await createBackup();
   fastify.log.info('Backup created');
 
-  // 19. Міграція даних
+  // 22. Міграція даних
   await runMigration(fastify);
 
   fastify.addHook('onClose', async (instance) => {

@@ -1,78 +1,64 @@
-// Замінює роботу з масивом на роботу з файлами
-// Кожен студент зберігається як окремий файл data/items/{id}.json
-import fs from 'fs/promises';
-import path from 'path';
-import { getFilePath, writeAtomic } from '#utils/fileStorage';
-import { StudentModel } from '../src/models/student.model.js';
+export const makeStudentRepository = (db) => {
+  const findAll = async () => {
+    const [rows] = await db.execute('SELECT * FROM students');
+    return rows.map(({ grades, ...rest }) => ({
+      ...rest,
+      grades: JSON.parse(grades),
+    }));
+  };
 
-const DATA_DIR = path.join(process.cwd(), 'data', 'items');
+  const findById = async (id) => {
+    const [rows] = await db.execute('SELECT * FROM students WHERE id = ?', [
+      id,
+    ]);
+    if (!rows.length) return null;
+    const { grades, ...rest } = rows[0];
+    return { ...rest, grades: JSON.parse(grades) };
+  };
 
-// Зчитує всі файли з data/items/ і повертає масив студентів
-export const findAll = async () => {
-  try {
-    const files = await fs.readdir(DATA_DIR);
-    const students = await Promise.all(
-      files
-        .filter((f) => f.endsWith('.json'))
-        .map(async (f) => {
-          const content = await fs.readFile(path.join(DATA_DIR, f), 'utf8');
-          return JSON.parse(content);
-        }),
+  const create = async (data) => {
+    const { name, grades, course, email = null, image = null } = data;
+    const [result] = await db.execute(
+      'INSERT INTO students (name, grades, course, email, image) VALUES (?, ?, ?, ?, ?)',
+      [name, JSON.stringify(grades), course, email, image],
     );
-    return students;
-  } catch (error) {
-    if (error.code === 'ENOENT') return [];
-    throw error;
-  }
-};
+    return { id: result.insertId, name, grades, course, email, image };
+  };
 
-// Зчитує файл data/items/{id}.json
-export const findById = async (id) => {
-  try {
-    const content = await fs.readFile(getFilePath(id), 'utf8');
-    return JSON.parse(content);
-  } catch (error) {
-    if (error.code === 'ENOENT') return null;
-    throw error;
-  }
-};
+  const update = async (id, data) => {
+    const { name, grades, course, email = null, image = null } = data;
+    const [result] = await db.execute(
+      'UPDATE students SET name=?, grades=?, course=?, email=?, image=? WHERE id=?',
+      [name, JSON.stringify(grades), course, email, image, id],
+    );
+    if (!result.affectedRows) return null;
+    return { id: Number(id), name, grades, course, email, image };
+  };
 
-// Створює новий файл data/items/{id}.json
-// Використовує StudentModel як шаблон для дефолтних значень
-export const create = async (data) => {
-  const files = await fs.readdir(DATA_DIR).catch(() => []);
-  const ids = files.filter((f) => f.endsWith('.json')).map((f) => parseInt(f));
-  const id = ids.length > 0 ? Math.max(...ids) + 1 : 1;
-  const student = { ...StudentModel, ...data, id };
-  await writeAtomic(getFilePath(id), student);
-  return student;
-};
+  const patch = async (id, data) => {
+    const existing = await findById(id);
+    if (!existing) return null;
+    const patched = { ...existing, ...data };
+    const [result] = await db.execute(
+      'UPDATE students SET name=?, grades=?, course=?, email=?, image=? WHERE id=?',
+      [
+        patched.name,
+        JSON.stringify(patched.grades),
+        patched.course,
+        patched.email,
+        patched.image,
+        id,
+      ],
+    );
+    if (!result.affectedRows) return null;
+    return patched;
+  };
 
-// Зчитує файл, вносить зміни та перезаписує через атомарний запис
-export const update = async (id, data) => {
-  const student = await findById(id);
-  if (!student) return null;
-  const updated = { ...StudentModel, ...data, id };
-  await writeAtomic(getFilePath(id), updated);
-  return updated;
-};
-
-// Зчитує файл, вносить часткові зміни та перезаписує через атомарний запис
-export const patch = async (id, data) => {
-  const student = await findById(id);
-  if (!student) return null;
-  const patched = { ...student, ...data, id };
-  await writeAtomic(getFilePath(id), patched);
-  return patched;
-};
-
-// Видаляє файл data/items/{id}.json
-export const remove = async (id) => {
-  try {
-    await fs.unlink(getFilePath(id));
+  const remove = async (id) => {
+    const [result] = await db.execute('DELETE FROM students WHERE id=?', [id]);
+    if (!result.affectedRows) return null;
     return true;
-  } catch (error) {
-    if (error.code === 'ENOENT') return null;
-    throw error;
-  }
+  };
+
+  return { findAll, findById, create, update, patch, remove };
 };

@@ -1,9 +1,14 @@
-// Додано async/await - репозиторій тепер працює з файлами асинхронно
-import * as studentRepository from '#repositories/student.repository';
+import { makeStudentRepository } from '#repositories/student.repository';
 
-export const getAll = () => studentRepository.findAll();
-export const getById = (id) => studentRepository.findById(id);
-export const create = (data) => studentRepository.create(data);
-export const update = (id, data) => studentRepository.update(id, data);
-export const patch = (id, data) => studentRepository.patch(id, data);
-export const remove = (id) => studentRepository.remove(id);
+let repo;
+
+export const init = (db) => {
+  repo = makeStudentRepository(db);
+};
+
+export const getAll = () => repo.findAll();
+export const getById = (id) => repo.findById(id);
+export const create = (data) => repo.create(data);
+export const update = (id, data) => repo.update(id, data);
+export const patch = (id, data) => repo.patch(id, data);
+export const remove = (id) => repo.remove(id);

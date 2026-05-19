@@ -1,15 +1,8 @@
-// Скрипт для переносу початкових даних з масиву у файли
-// Запускається через npm run seed
-// Початковий масив студентів видалено з репозиторію і перенесено сюди
-import fs from 'fs/promises';
-import path from 'path';
-import { writeAtomic } from '#utils/fileStorage';
-
-const DATA_DIR = path.join(process.cwd(), 'data', 'items');
+import mysql from 'mysql2/promise';
+import 'dotenv/config';
 
 const students = [
   {
-    id: 1,
     name: 'Ivan',
     grades: [5, 4, 5],
     course: 2,
@@ -17,7 +10,6 @@ const students = [
     image: null,
   },
   {
-    id: 2,
     name: 'Olena',
     grades: [4, 4, 3],
     course: 1,
@@ -26,14 +18,48 @@ const students = [
   },
 ];
 
-const seed = async () => {
-  await fs.mkdir(DATA_DIR, { recursive: true });
-  for (const student of students) {
-    const filePath = path.join(DATA_DIR, `${student.id}.json`);
-    await writeAtomic(filePath, student);
-    console.log(`Created: data/items/${student.id}.json`);
+const seed = async (force = false) => {
+  const db = await mysql.createConnection({
+    // eslint-disable-next-line no-restricted-syntax
+    host: process.env.MYSQL_HOST,
+    // eslint-disable-next-line no-restricted-syntax
+    port: process.env.MYSQL_PORT,
+    // eslint-disable-next-line no-restricted-syntax
+    user: process.env.MYSQL_USER,
+    // eslint-disable-next-line no-restricted-syntax
+    password: process.env.MYSQL_PASSWORD,
+    // eslint-disable-next-line no-restricted-syntax
+    database: process.env.MYSQL_DB,
+  });
+
+  const [rows] = await db.query('SELECT COUNT(*) as count FROM students');
+  const count = rows[0].count;
+
+  if (!force && count > 0) {
+    console.log(
+      `DB not empty (${count} records). Skipping seed. Use seed:force to override.`,
+    );
+    await db.end();
+    return;
   }
-  console.log('Seed completed!');
+
+  await db.query('DELETE FROM students');
+  for (const student of students) {
+    await db.query(
+      'INSERT INTO students (name, grades, course, email, image) VALUES (?, ?, ?, ?, ?)',
+      [
+        student.name,
+        JSON.stringify(student.grades),
+        student.course,
+        student.email,
+        student.image,
+      ],
+    );
+  }
+
+  console.log(`Seeded ${students.length} students.`);
+  await db.end();
 };
 
-seed();
+const force = process.argv.includes('--force');
+seed(force);
