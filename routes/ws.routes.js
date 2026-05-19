@@ -2,27 +2,32 @@ import { eventBus } from '#utils/eventBus';
 import * as studentService from '#services/student.service';
 
 export async function wsRoutes(fastify) {
-  fastify.get('/ws', { websocket: true }, (connection) => {
-    // При підключенні надсилаємо поточний список студентів
-    studentService.getAll().then((students) => {
-      connection.socket.send(JSON.stringify({ event: 'init', data: students }));
-    });
+  fastify.get('/ws', { websocket: true }, async (socket) => {
+    fastify.log.info('WebSocket client connected');
+
+    try {
+      const students = await studentService.getAll();
+      fastify.log.info({ count: students.length }, 'Sending init');
+      socket.send(JSON.stringify({ event: 'init', data: students }));
+    } catch (err) {
+      fastify.log.error(err, 'Failed to send init');
+    }
 
     const onCreated = (data) => {
-      connection.socket.send(JSON.stringify({ event: 'created', data }));
+      socket.send(JSON.stringify({ event: 'created', data }));
     };
     const onUpdated = (data) => {
-      connection.socket.send(JSON.stringify({ event: 'updated', data }));
+      socket.send(JSON.stringify({ event: 'updated', data }));
     };
     const onDeleted = (id) => {
-      connection.socket.send(JSON.stringify({ event: 'deleted', id }));
+      socket.send(JSON.stringify({ event: 'deleted', id }));
     };
 
     eventBus.on('created', onCreated);
     eventBus.on('updated', onUpdated);
     eventBus.on('deleted', onDeleted);
 
-    connection.socket.on('close', () => {
+    socket.on('close', () => {
       eventBus.off('created', onCreated);
       eventBus.off('updated', onUpdated);
       eventBus.off('deleted', onDeleted);

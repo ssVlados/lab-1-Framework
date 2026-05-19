@@ -1,0 +1,8 @@
+{
+  "id": 2,
+  "name": "Olena",
+  "grades": [4, 4, 3],
+  "course": 1,
+  "email": "olena@example.com",
+  "image": null
+}

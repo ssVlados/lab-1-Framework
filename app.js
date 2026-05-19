@@ -10,6 +10,7 @@ import swagger from '@fastify/swagger';
 import swaggerUi from '@fastify/swagger-ui';
 import websocket from '@fastify/websocket';
 import path from 'path';
+import { backupRoutes } from '#routes/backup.routes';
 
 import { studentRoutes } from '#routes/student.routes';
 import { studentV2Routes } from '#routes/student.v2.routes';
@@ -38,7 +39,10 @@ export const buildApp = async () => {
   await fastify.register(fastifyEnv, { schema: envSchema, dotenv: true });
 
   // 2. Захисні HTTP заголовки
-  await fastify.register(helmet, { global: true });
+  await fastify.register(helmet, {
+    global: true,
+    contentSecurityPolicy: false, // вимикаємо CSP який може блокувати WS
+  });
 
   // 3. CORS
   await fastify.register(cors, {
@@ -103,6 +107,9 @@ export const buildApp = async () => {
 
   // 16. Health маршрути
   await fastify.register(healthRoutes);
+
+  // 20. Backup маршрут
+  await fastify.register(backupRoutes, { prefix: '/api/v1' });
 
   // 17. WebSocket маршрути
   await fastify.register(wsRoutes);
