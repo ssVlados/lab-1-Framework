@@ -29,6 +29,8 @@
     "seed": "node src/scripts/seed.js",
     "seed:force": "node src/scripts/seed.js --force",
     "db:init": "node db/init.js",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
     "migrate": "node src/migrations/migrate.js",
     "external": "json-server db.json --port 3001"
   },
@@ -37,6 +39,7 @@
   "license": "ISC",
   "devDependencies": {
     "@eslint/js": "^9.0.0",
+    "drizzle-kit": "^0.31.0",
     "eslint": "^9.0.0",
     "globals": "^15.0.0",
     "json-server": "^0.17.4",
@@ -55,6 +58,7 @@
     "@fastify/swagger-ui": "^5.2.6",
     "@fastify/websocket": "^11.2.0",
     "csv": "^6.5.1",
+    "drizzle-orm": "^0.43.0",
     "fastify": "^5.0.0",
     "fastify-plugin": "^5.1.0",
     "mysql2": "^3.0.0"

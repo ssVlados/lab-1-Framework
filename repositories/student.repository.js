@@ -1,37 +1,41 @@
+import { eq } from 'drizzle-orm';
+import { students } from '../db/schema.js';
+
+const parseStudent = (row) => ({
+  ...row,
+  grades: Array.isArray(row.grades) ? row.grades : JSON.parse(row.grades),
+});
+
 export const makeStudentRepository = (db) => {
   const findAll = async () => {
-    const [rows] = await db.execute('SELECT * FROM students');
-    return rows.map(({ grades, ...rest }) => ({
-      ...rest,
-      grades: JSON.parse(grades),
-    }));
+    const rows = await db.select().from(students);
+    return rows.map(parseStudent);
   };
 
   const findById = async (id) => {
-    const [rows] = await db.execute('SELECT * FROM students WHERE id = ?', [
-      id,
-    ]);
+    const rows = await db
+      .select()
+      .from(students)
+      .where(eq(students.id, Number(id)));
     if (!rows.length) return null;
-    const { grades, ...rest } = rows[0];
-    return { ...rest, grades: JSON.parse(grades) };
+    return parseStudent(rows[0]);
   };
 
   const create = async (data) => {
     const { name, grades, course, email = null, image = null } = data;
-    const [result] = await db.execute(
-      'INSERT INTO students (name, grades, course, email, image) VALUES (?, ?, ?, ?, ?)',
-      [name, JSON.stringify(grades), course, email, image],
-    );
-    return { id: result.insertId, name, grades, course, email, image };
+    const result = await db
+      .insert(students)
+      .values({ name, grades, course, email, image });
+    return { id: result[0].insertId, name, grades, course, email, image };
   };
 
   const update = async (id, data) => {
     const { name, grades, course, email = null, image = null } = data;
-    const [result] = await db.execute(
-      'UPDATE students SET name=?, grades=?, course=?, email=?, image=? WHERE id=?',
-      [name, JSON.stringify(grades), course, email, image, id],
-    );
-    if (!result.affectedRows) return null;
+    const result = await db
+      .update(students)
+      .set({ name, grades, course, email, image })
+      .where(eq(students.id, Number(id)));
+    if (!result[0].affectedRows) return null;
     return { id: Number(id), name, grades, course, email, image };
   };
 
@@ -39,24 +43,17 @@ export const makeStudentRepository = (db) => {
     const existing = await findById(id);
     if (!existing) return null;
     const patched = { ...existing, ...data };
-    const [result] = await db.execute(
-      'UPDATE students SET name=?, grades=?, course=?, email=?, image=? WHERE id=?',
-      [
-        patched.name,
-        JSON.stringify(patched.grades),
-        patched.course,
-        patched.email,
-        patched.image,
-        id,
-      ],
-    );
-    if (!result.affectedRows) return null;
+    const result = await db
+      .update(students)
+      .set(patched)
+      .where(eq(students.id, Number(id)));
+    if (!result[0].affectedRows) return null;
     return patched;
   };
 
   const remove = async (id) => {
-    const [result] = await db.execute('DELETE FROM students WHERE id=?', [id]);
-    if (!result.affectedRows) return null;
+    const result = await db.delete(students).where(eq(students.id, Number(id)));
+    if (!result[0].affectedRows) return null;
     return true;
   };
 
