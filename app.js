@@ -9,6 +9,9 @@ import rateLimit from '@fastify/rate-limit';
 import swagger from '@fastify/swagger';
 import swaggerUi from '@fastify/swagger-ui';
 import websocket from '@fastify/websocket';
+import fastifyCookie from '@fastify/cookie';
+import fastifySession from '@fastify/session';
+import RedisStore from 'fastify-session-redis-store';
 import path from 'path';
 import { backupRoutes } from '#routes/backup.routes';
 import { studentRoutes } from '#routes/student.routes';
@@ -16,6 +19,7 @@ import { studentV2Routes } from '#routes/student.v2.routes';
 import { githubV1Routes, githubV2Routes } from '#routes/github.routes';
 import { healthRoutes } from '#routes/health.routes';
 import { wsRoutes } from '#routes/ws.routes';
+import { authRoutes } from './routes/auth.routes.js';
 import { envSchema } from '#schemas/env.schema';
 import { errorHandler } from '#utils/errorHandler';
 import { studentSchema } from '#schemas/student.schema';
@@ -86,7 +90,29 @@ export const buildApp = async () => {
     redis: fastify.redis,
   });
 
-  // 12. Swagger
+  // 12. Cookie
+  await fastify.register(fastifyCookie);
+
+  // 13. Session з Redis store
+  await fastify.register(fastifySession, {
+    secret: fastify.config.SESSION_SECRET,
+    store: new RedisStore({ client: fastify.redis }),
+    cookie: {
+      httpOnly: true,
+      secure: fastify.config.NODE_ENV === 'production',
+      maxAge: 86400000,
+    },
+    saveUninitialized: false,
+  });
+
+  // 14. Декоратор authenticate
+  fastify.decorate('authenticate', async (request, reply) => {
+    if (!request.session.userId) {
+      return reply.code(401).send({ error: 'Unauthorized' });
+    }
+  });
+
+  // 15. Swagger
   await fastify.register(swagger, {
     openapi: {
       info: {
@@ -97,44 +123,47 @@ export const buildApp = async () => {
     },
   });
 
-  // 13. Swagger UI
+  // 16. Swagger UI
   await fastify.register(swaggerUi, {
     routePrefix: '/docs',
   });
 
-  // 14. WebSocket підтримка
+  // 17. WebSocket підтримка
   await fastify.register(websocket);
 
-  // 15. Схема Student
+  // 18. Схема Student
   fastify.addSchema(studentSchema);
 
-  // 16. Централізована обробка помилок
+  // 19. Централізована обробка помилок
   fastify.setErrorHandler(errorHandler);
 
-  // 17. Маршрути v1
+  // 20. Auth маршрути
+  await fastify.register(authRoutes, { prefix: '/api/v1' });
+
+  // 21. Маршрути v1
   await fastify.register(studentRoutes, { prefix: '/api/v1' });
 
-  // 18. Маршрути v2
+  // 22. Маршрути v2
   await fastify.register(studentV2Routes, { prefix: '/api/v2' });
 
-  // 19. GitHub маршрути
+  // 23. GitHub маршрути
   await fastify.register(githubV1Routes, { prefix: '/api/v1' });
   await fastify.register(githubV2Routes, { prefix: '/api/v2' });
 
-  // 20. Health маршрути
+  // 24. Health маршрути
   await fastify.register(healthRoutes);
 
-  // 21. Backup маршрут
+  // 25. Backup маршрут
   await fastify.register(backupRoutes, { prefix: '/api/v1' });
 
-  // 22. WebSocket маршрути
+  // 26. WebSocket маршрути
   await fastify.register(wsRoutes);
 
-  // 23. Бекап при запуску
+  // 27. Бекап при запуску
   await createBackup();
   fastify.log.info('Backup created');
 
-  // 24. Міграція даних
+  // 28. Міграція даних
   await runMigration(fastify);
 
   fastify.addHook('onClose', async (instance) => {

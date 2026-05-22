@@ -1,4 +1,3 @@
-// Додано маршрут GET /students/stream - потоковий NDJSON
 import {
   getAll,
   getById,
@@ -14,6 +13,7 @@ import { getDetails } from '#controllers/details.controller';
 import { streamStudents } from '#controllers/stream.controller';
 
 export async function studentRoutes(fastify) {
+  // GET - публічні
   fastify.get(
     '/students',
     {
@@ -37,7 +37,6 @@ export async function studentRoutes(fastify) {
     getAll,
   );
 
-  // Має бути ПЕРЕД /students/:id
   fastify.get('/students/export', exportCSV);
   fastify.post('/students/import', importStudents);
   fastify.get('/students/stream', streamStudents);
@@ -49,7 +48,7 @@ export async function studentRoutes(fastify) {
         params: {
           type: 'object',
           properties: {
-            id: { type: 'integer' },
+            id: { type: 'string' },
           },
         },
         response: {
@@ -67,7 +66,7 @@ export async function studentRoutes(fastify) {
         params: {
           type: 'object',
           properties: {
-            id: { type: 'integer' },
+            id: { type: 'string' },
           },
         },
       },
@@ -75,9 +74,11 @@ export async function studentRoutes(fastify) {
     getDetails,
   );
 
+  // POST, PUT, PATCH, DELETE - захищені
   fastify.post(
     '/students',
     {
+      onRequest: [fastify.authenticate],
       schema: {
         body: {
           type: 'object',
@@ -101,11 +102,12 @@ export async function studentRoutes(fastify) {
   fastify.put(
     '/students/:id',
     {
+      onRequest: [fastify.authenticate],
       schema: {
         params: {
           type: 'object',
           properties: {
-            id: { type: 'integer' },
+            id: { type: 'string' },
           },
         },
         body: {
@@ -130,11 +132,12 @@ export async function studentRoutes(fastify) {
   fastify.patch(
     '/students/:id',
     {
+      onRequest: [fastify.authenticate],
       schema: {
         params: {
           type: 'object',
           properties: {
-            id: { type: 'integer' },
+            id: { type: 'string' },
           },
         },
         body: {
@@ -158,11 +161,12 @@ export async function studentRoutes(fastify) {
   fastify.delete(
     '/students/:id',
     {
+      onRequest: [fastify.authenticate],
       schema: {
         params: {
           type: 'object',
           properties: {
-            id: { type: 'integer' },
+            id: { type: 'string' },
           },
         },
         response: {

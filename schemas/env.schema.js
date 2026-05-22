@@ -13,6 +13,7 @@ export const envSchema = {
     MYSQL_DB: { type: 'string' },
     REDIS_HOST: { type: 'string' },
     REDIS_PORT: { type: 'string' },
+    SESSION_SECRET: { type: 'string' },
   },
   required: [
     'HOSTNAME',
@@ -26,5 +27,6 @@ export const envSchema = {
     'MYSQL_DB',
     'REDIS_HOST',
     'REDIS_PORT',
+    'SESSION_SECRET',
   ],
 };
