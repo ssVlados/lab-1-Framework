@@ -32,19 +32,24 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "migrate": "node src/migrations/migrate.js",
-    "external": "json-server db.json --port 3001"
+    "external": "json-server db.json --port 3001",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "devDependencies": {
     "@eslint/js": "^9.0.0",
+    "@vitest/coverage-v8": "^4.1.7",
     "drizzle-kit": "^0.31.0",
     "eslint": "^9.0.0",
     "globals": "^15.0.0",
     "json-server": "^0.17.4",
     "pino-pretty": "^13.0.0",
-    "prettier": "^3.0.0"
+    "prettier": "^3.0.0",
+    "vitest": "^4.1.7"
   },
   "dependencies": {
     "@fastify/cookie": "^11.0.2",

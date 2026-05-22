@@ -3,7 +3,7 @@ export const envSchema = {
   properties: {
     HOSTNAME: { type: 'string' },
     PORT: { type: 'string' },
-    NODE_ENV: { type: 'string', enum: ['development', 'production'] },
+    NODE_ENV: { type: 'string', enum: ['development', 'production', 'test'] },
     ADMIN_API_KEY: { type: 'string' },
     GITHUB_TOKEN: { type: 'string' },
     MYSQL_HOST: { type: 'string' },
