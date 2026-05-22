@@ -23,6 +23,7 @@ import { createBackup } from '#utils/backup';
 import { runMigration } from './src/migrations/migrate.js';
 import mysqlPlugin from './db/mysql.js';
 import drizzlePlugin from './db/drizzle.js';
+import redisPlugin from './db/redis.js';
 import { init as initStudentService } from '#services/student.service';
 
 // eslint-disable-next-line no-restricted-syntax
@@ -46,42 +47,46 @@ export const buildApp = async () => {
   // 3. Drizzle ORM поверх MySQL пулу
   await fastify.register(drizzlePlugin);
 
-  // 4. Ініціалізація сервісу з DI
-  initStudentService(fastify.drizzle);
+  // 4. Redis - до rate-limit!
+  await fastify.register(redisPlugin);
 
-  // 5. Захисні HTTP заголовки
+  // 5. Ініціалізація сервісу з DI
+  initStudentService(fastify.drizzle, fastify.redis);
+
+  // 6. Захисні HTTP заголовки
   await fastify.register(helmet, {
     global: true,
     contentSecurityPolicy: false,
   });
 
-  // 6. CORS
+  // 7. CORS
   await fastify.register(cors, {
     origin: NODE_ENV === 'production' ? 'https://example.com' : '*',
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
   });
 
-  // 7. Sensible
+  // 8. Sensible
   await fastify.register(sensible);
 
-  // 8. Multipart
+  // 9. Multipart
   await fastify.register(multipart, {
     limits: { fileSize: 5 * 1024 * 1024 },
   });
 
-  // 9. Статичні файли
+  // 10. Статичні файли
   await fastify.register(fastifyStatic, {
     root: path.join(process.cwd(), 'uploads'),
     prefix: '/uploads/',
   });
 
-  // 10. Rate limiting
+  // 11. Rate limiting з Redis store
   await fastify.register(rateLimit, {
     max: 100,
     timeWindow: '1 minute',
+    redis: fastify.redis,
   });
 
-  // 11. Swagger
+  // 12. Swagger
   await fastify.register(swagger, {
     openapi: {
       info: {
@@ -92,44 +97,44 @@ export const buildApp = async () => {
     },
   });
 
-  // 12. Swagger UI
+  // 13. Swagger UI
   await fastify.register(swaggerUi, {
     routePrefix: '/docs',
   });
 
-  // 13. WebSocket підтримка
+  // 14. WebSocket підтримка
   await fastify.register(websocket);
 
-  // 14. Схема Student
+  // 15. Схема Student
   fastify.addSchema(studentSchema);
 
-  // 15. Централізована обробка помилок
+  // 16. Централізована обробка помилок
   fastify.setErrorHandler(errorHandler);
 
-  // 16. Маршрути v1
+  // 17. Маршрути v1
   await fastify.register(studentRoutes, { prefix: '/api/v1' });
 
-  // 17. Маршрути v2
+  // 18. Маршрути v2
   await fastify.register(studentV2Routes, { prefix: '/api/v2' });
 
-  // 18. GitHub маршрути
+  // 19. GitHub маршрути
   await fastify.register(githubV1Routes, { prefix: '/api/v1' });
   await fastify.register(githubV2Routes, { prefix: '/api/v2' });
 
-  // 19. Health маршрути
+  // 20. Health маршрути
   await fastify.register(healthRoutes);
 
-  // 20. Backup маршрут
+  // 21. Backup маршрут
   await fastify.register(backupRoutes, { prefix: '/api/v1' });
 
-  // 21. WebSocket маршрути
+  // 22. WebSocket маршрути
   await fastify.register(wsRoutes);
 
-  // 22. Бекап при запуску
+  // 23. Бекап при запуску
   await createBackup();
   fastify.log.info('Backup created');
 
-  // 23. Міграція даних
+  // 24. Міграція даних
   await runMigration(fastify);
 
   fastify.addHook('onClose', async (instance) => {
