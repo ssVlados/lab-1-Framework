@@ -37,7 +37,7 @@ export const buildApp = async () => {
     logger: {
       level: NODE_ENV === 'production' ? 'error' : 'info',
       transport:
-        NODE_ENV !== 'production' ? { target: 'pino-pretty' } : undefined,
+        NODE_ENV === 'development' ? { target: 'pino-pretty' } : undefined,
     },
   });
 
